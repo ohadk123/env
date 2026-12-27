@@ -11,10 +11,11 @@ theme=$(basename "${1:-$(rofi -dmenu -i -p Theme <<< "$menu" || true)}")
     { echo "usage: $0 [$(paste -sd'|' <<< "$themes")]" >&2; exit 1; }
 
 ln -sfn "$theme" current
-hyprctl reload config-only
+hyprctl reload config-only || true
 pkill -USR2 waybar || true
 pkill -USR1 kitty || true
 makoctl reload || true
 pkill -USR1 nvim || true
 pkill -USR1 cava || true
 pkill -USR2 btop || true
+tmux source-file "$PWD/current/tmux.conf" || true
