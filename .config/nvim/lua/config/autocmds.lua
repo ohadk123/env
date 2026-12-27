@@ -42,6 +42,68 @@ vim.api.nvim_create_autocmd("BufWritePre", {
     end,
 })
 
+-- Show spaces as · only within the visual selection using extmarks
+local visual_ws_ns = vim.api.nvim_create_namespace("visual_whitespace")
+
+local function update_visual_ws()
+    local buf = vim.api.nvim_get_current_buf()
+    vim.api.nvim_buf_clear_namespace(buf, visual_ws_ns, 0, -1)
+    local mode = vim.fn.mode()
+    if not mode:match("^[vV\22]") then return end
+
+    local s = vim.fn.getpos("v")
+    local e = vim.fn.getpos(".")
+    local sl, sc = s[2] - 1, s[3] - 1
+    local el, ec = e[2] - 1, e[3] - 1
+    if sl > el or (sl == el and sc > ec) then
+        sl, sc, el, ec = el, ec, sl, sc
+    end
+
+    for lnum = sl, el do
+        local line = vim.api.nvim_buf_get_lines(buf, lnum, lnum + 1, false)[1] or ""
+        local col_start, col_end
+        if mode:find("\22") then
+            col_start, col_end = math.min(sc, ec), math.max(sc, ec)
+        elseif mode == "v" then
+            col_start = (lnum == sl) and sc or 0
+            col_end   = (lnum == el) and ec or (#line - 1)
+        else
+            col_start, col_end = 0, #line - 1
+        end
+        for col = col_start, math.min(col_end, #line - 1) do
+            local byte = line:sub(col + 1, col + 1)
+            local char
+            if byte == " " then
+                char = "·"
+            elseif byte == "\t" then
+                char = "»"
+            elseif byte == "\xc2" and line:sub(col + 2, col + 2) == "\xa0" then
+                char = "␣"
+            end
+            if char then
+                vim.api.nvim_buf_set_extmark(buf, visual_ws_ns, lnum, col, {
+                    virt_text = { { char, "NonText" } },
+                    virt_text_pos = "overlay",
+                    hl_mode = "combine",
+                })
+            end
+        end
+    end
+end
+
+local visual_ws_group = vim.api.nvim_create_augroup("VisualWhitespace", {})
+vim.api.nvim_create_autocmd({ "ModeChanged", "CursorMoved" }, {
+    group = visual_ws_group,
+    callback = function()
+        local buf = vim.api.nvim_get_current_buf()
+        if vim.fn.mode():match("^[vV\22]") then
+            update_visual_ws()
+        else
+            vim.api.nvim_buf_clear_namespace(buf, visual_ws_ns, 0, -1)
+        end
+    end,
+})
+
 -- Colorscheme from ~/env/themes/current; apply-color.sh sends SIGUSR1 to switch running instances
 local function apply_theme()
     vim.o.background = "dark"

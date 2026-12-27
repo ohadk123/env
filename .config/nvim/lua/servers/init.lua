@@ -18,8 +18,20 @@ vim.lsp.config("lua_ls", {
     },
 })
 
+-- Prefer the project's .venv interpreter, fall back to python3 on PATH
+local function resolve_python_path()
+    local venv_python = vim.fn.getcwd() .. "/.venv/bin/python"
+    if vim.fn.executable(venv_python) == 1 then
+        return venv_python
+    end
+    return vim.fn.exepath("python3")
+end
+
 vim.lsp.config("pyright", {
     settings = {
+        python = {
+            pythonPath = resolve_python_path(),
+        },
         pyright = {
             disableOrganizeImports = false,
             analysis = {
