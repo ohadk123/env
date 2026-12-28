@@ -7,6 +7,7 @@
 
 return {
 	"nvim-treesitter/nvim-treesitter",
+	dependencies = { "mason-org/mason.nvim" },
 	build = ":TSUpdate",
 	lazy = false,
 	config = function()
