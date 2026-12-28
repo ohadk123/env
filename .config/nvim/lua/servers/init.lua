@@ -1,4 +1,4 @@
-local servers = { "lua_ls", "pyright", "gopls", "bashls", "clangd", "c3_lsp" }
+local servers = { "lua_ls", "pyright", "bashls", "clangd", "c3_lsp" }
 
 require("mason-lspconfig").setup({ ensure_installed = servers })
 
@@ -67,3 +67,4 @@ vim.lsp.config("c3_lsp", {
 })
 
 vim.lsp.enable(servers)
+vim.lsp.enable("gopls") -- not auto-installed by mason
